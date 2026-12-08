@@ -39,14 +39,7 @@ Or just copy a skill folder into whatever directory your agent loads skills from
 
 ## Maintaining `eleventy-docs-map`
 
-The index in [`skills/eleventy-docs-map/references/docs-index.md`](skills/eleventy-docs-map/references/docs-index.md) is a snapshot of `src/docs/*.md` in [11ty/docs](https://github.com/11ty/docs). To refresh it:
-
-1. List the current upstream files:
-   ```bash
-   gh api repos/11ty/docs/git/trees/HEAD?recursive=1 --jq '.tree[].path' | grep '^src/docs/.*\.md$'
-   ```
-2. Fetch each file's front matter (title and description) and rewrite the entries as `slug — page title: short excerpt`.
-3. Update the topic count and snapshot date in the header.
+The index in [`skills/eleventy-docs-map/references/docs-index.md`](skills/eleventy-docs-map/references/docs-index.md) is generated from [11ty/docs](https://github.com/11ty/docs) by [`scripts/update-docs-index.py`](scripts/update-docs-index.py) (dry-run by default, `--apply` writes). `.github/workflows/update-docs-index.yml` regenerates it daily, bumps the skill's patch version when the index changed, and commits the result back to `main`; an unchanged run is a no-op. The skills.sh catalog picks repository changes up on its own recrawl.
 
 ## License
 

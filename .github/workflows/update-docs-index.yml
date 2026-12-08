@@ -1,0 +1,68 @@
+name: update docs index
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only regenerate and show the diff, do not commit"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-docs-index
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate the index
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/update-docs-index.py --apply
+
+      - name: Show the diff
+        run: git diff --stat
+
+      - name: Bump the skill patch version
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: |
+          if git diff --quiet -- skills/eleventy-docs-map/references/docs-index.md; then
+            echo "Index unchanged, version untouched."
+            exit 0
+          fi
+          python scripts/bump-skill-version.py --apply
+
+      - name: Commit and push
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/eleventy-docs-map/references/docs-index.md skills/eleventy-docs-map/SKILL.md
+          git commit -m "chore(docs-index): refresh Eleventy docs snapshot"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then
+              exit 0
+            fi
+            echo "push attempt $attempt failed, retrying..."
+            sleep 10
+          done
+          echo "Push failed after 3 attempts" >&2
+          exit 1
