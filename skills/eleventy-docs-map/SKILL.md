@@ -1,6 +1,6 @@
 ---
 name: eleventy-docs-map
-description: Use when doing Eleventy work: official docs map.
+description: "Use when doing Eleventy work: official docs map."
 version: 1.0.0
 ---
 
